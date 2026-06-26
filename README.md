@@ -1,20 +1,20 @@
 # Thought Topology Interface
 
-A gesture-controlled, real-time mind-mapping tool that turns your hand movements into an interactive thought graph — all through your webcam.
+A futuristic, gesture-controlled spatial mindspace that turns your hand movements into an interactive, real-time thought graph via your webcam. Now available both as a native Desktop App and a beautiful, high-fidelity Web Application!
 
 ---
 
 ## 🧠 What is this project about?
 
-**Thought Topology Interface** lets you turn your thoughts into interactive graphs using only your hand gestures and a webcam. By tracking your hand movements with MediaPipe, you can:
+**Thought Topology Interface** lets you project your thoughts into an interactive graph using only hand gestures and a webcam. By tracking your hand movements with MediaPipe, you can:
 
-- ✋ **Create nodes** by pinching in the air
-- 🔗 **Connect nodes** with a linking gesture
-- ✋ **Drag & move** nodes freely on the canvas
-- 🗑️ **Delete nodes** with a gesture
-- 🎨 **Visualize** your ideas as a live, interactive graph
+- ☝️ **Hover & Navigate:** Point with your index finger to target and hover over elements.
+- ⚡ **Spawn & Drag (Pinch):** Pinch your index and thumb together in the air to create new thought nodes or drag existing ones.
+- 🌀 **Connect (Double-Finger):** Extend your index and middle fingers together over nodes to draw connection pathways.
+- 💥 **Vaporize (Fist):** Clench your hand into a fist over a node to delete it instantly.
+- 🎨 **Transition Topologies:** Shift between **Quantum Free** (force-directed), **Orbital Loop** (circular), and **Matrix Grid** layouts.
 
-No mouse. No keyboard. Just your hands and your thoughts.
+No mouse. No keyboard. Just your hands and your mind.
 
 ---
 
@@ -25,10 +25,20 @@ No mouse. No keyboard. Just your hands and your thoughts.
 
 ---
 
-## 🚀 Getting Started
+## 🌐 Web Application (Recommended)
+
+Run the high-fidelity web mindspace instantly in your browser:
+
+1. Double-click the **[index.html](index.html)** file in the project folder.
+2. Grant camera permissions.
+3. If no camera is connected, the app automatically enables **Mouse Interaction Mode** (Shift+Click to connect, Click & Drag to move).
+
+---
+
+## 🚀 Desktop Application Setup
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.8 to 3.12 (For legacy MediaPipe Python support)
 - A working webcam
 
 ### Installation
@@ -49,26 +59,23 @@ No mouse. No keyboard. Just your hands and your thoughts.
    python main.py
    ```
 
-   Or use the setup helper:
-   ```bash
-   python "Setup and run.py"
-   ```
-
 ---
 
 ## 🗂️ Project Structure
 
 ```
 Thought-Topology-Interface/
-├── main.py                  # Entry point
-├── gesture_controller.py    # Gesture recognition logic
-├── graph_engine.py          # Node/edge graph engine
-├── renderer.py              # Canvas rendering
-├── hand_tracking.py         # MediaPipe hand tracking
-├── config.py                # Configuration & settings
+├── index.html               # 🌐 Premium Web Application
+├── main.py                  # 🖥️ Desktop Application Entry point
+├── gesture_controller.py    # Desktop Gesture recognition logic
+├── graph_engine.py          # Desktop Node/edge graph engine
+├── renderer.py              # Desktop Canvas rendering
+├── hand_tracking.py         # Desktop MediaPipe hand tracking
+├── config.py                # Desktop Configuration & settings
 ├── hand_landmarker.task     # MediaPipe hand landmark model
 ├── download_model.py        # Model downloader
 ├── requirements.txt         # Python dependencies
+├── LICENSE                  # MIT License
 └── README.md
 ```
 
@@ -79,7 +86,7 @@ Thought-Topology-Interface/
 - [Graph Theory – Wikipedia](https://en.wikipedia.org/wiki/Graph_(discrete_mathematics))
 - [Gesture Recognition – Wikipedia](https://en.wikipedia.org/wiki/Gesture_recognition)
 - [Human–Computer Interaction – Wikipedia](https://en.wikipedia.org/wiki/Human%E2%80%93computer_interaction)
-- [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
+- [MediaPipe Hands API](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
 
 ---
 

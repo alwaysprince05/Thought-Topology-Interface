@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thought Topology — Spatial Mindspace</title>
+  <meta name="description" content="A futuristic, gesture-controlled mind-mapping space that turns hand movements into interactive thought topologies via webcam.">
+  
+  <!-- Google Fonts: Space Grotesk & Syne -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@500;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- MediaPipe & Camera Utils -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-dark: #030307;
+      --panel-bg: rgba(6, 7, 18, 0.45);
+      --card-bg: rgba(255, 255, 255, 0.02);
+      --border-color: rgba(255, 255, 255, 0.04);
+      --border-glow: rgba(99, 102, 241, 0.15);
+      --text-primary: #f8fafc;
+      --text-secondary: #64748b;
+      --text-muted: #475569;
+      
+      /* Vibrant cyber gradients */
+      --accent-cyan: #06b6d4;
+      --accent-purple: #a855f7;
+      --accent-pink: #ec4899;
+      --accent-glow-purple: rgba(168, 85, 247, 0.25);
+      
+      --success: #10b981;
+      --danger: #f43f5e;
+      
+      --font-display: 'Syne', sans-serif;
+      --font-sans: 'Space Grotesk', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      letter-spacing: -0.01em;
+    }
+
+    /* Core grid container with cyber grid overlay */
+    .app-container {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+      background: radial-gradient(circle at 30% 20%, #0d0c22 0%, #030307 80%);
+    }
+
+    /* Subtle background grid pattern */
+    .app-container::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 80px 80px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Canvas / Interaction Area */
+    .canvas-container {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    #graph-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #webcam-video {
+      display: none;
+    }
+
+    /* Sidebar - Ultra Premium Glassmorphism */
+    .sidebar {
+      background: var(--panel-bg);
+      backdrop-filter: blur(40px) saturate(180%);
+      -webkit-backdrop-filter: blur(40px) saturate(180%);
+      border-left: 1px solid var(--border-color);
+      padding: 2.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      z-index: 10;
+      overflow-y: auto;
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Custom elegant scrollbar for sidebar */
+    .sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sidebar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+    }
+
+    /* Elegant Brand Logo & Title */
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .brand-glow {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #fff 10%, var(--accent-cyan) 50%, var(--accent-purple) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(168, 85, 247, 0.15));
+    }
+
+    .brand .author {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    
+    .brand .author a {
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.3s ease;
+      border-bottom: 1px dashed var(--accent-cyan);
+    }
+    
+    .brand .author a:hover {
+      color: var(--accent-cyan);
+    }
+
+    /* Modern Status panel cards */
+    .status-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .status-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .status-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .status-label {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .status-value {
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--danger);
+      display: inline-block;
+      box-shadow: 0 0 10px var(--danger);
+      transition: all 0.5s ease;
+    }
+
+    .status-indicator.connected {
+      background-color: var(--accent-cyan);
+      box-shadow: 0 0 12px var(--accent-cyan);
+    }
+    
+    .status-indicator.active {
+      background-color: var(--success);
+      box-shadow: 0 0 12px var(--success);
+    }
+
+    /* Cyberpunk Interactive Control Cards */
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      font-weight: 700;
+    }
+
+    .gesture-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .gesture-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .gesture-card:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(99, 102, 241, 0.25);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .gesture-icon {
+      font-size: 1.4rem;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+      border: 1px solid var(--border-color);
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+    }
+
+    .gesture-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .gesture-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .gesture-desc {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      line-height: 1.3;
+    }
+
+    /* Buttons with Neo-brutalist glow effects */
+    .actions-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: auto;
+    }
+
+    .btn {
+      position: relative;
+      background: linear-gradient(135deg, var(--accent-purple) 0%, #7c3aed 100%);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 1rem;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, transparent, rgba(255,255,255,0.1), transparent);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(124, 58, 237, 0.4);
+    }
+
+    .btn:hover::after {
+      transform: translateX(100%);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.05);
+      color: var(--danger);
+      border: 1px solid rgba(244, 63, 94, 0.2);
+      box-shadow: none;
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.3);
+      box-shadow: 0 4px 15px rgba(244, 63, 94, 0.1);
+    }
+
+    /* Live Webcam Holographic Overlay */
+    .webcam-overlay {
+      position: absolute;
+      bottom: 2rem;
+      left: 2rem;
+      width: 220px;
+      height: 165px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      z-index: 5;
+      background: #020204;
+      box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6);
+      transition: all 0.3s ease;
+    }
+
+    .webcam-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      box-shadow: inset 0 0 20px rgba(6, 182, 212, 0.2);
+      pointer-events: none;
+    }
+
+    .webcam-overlay canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      opacity: 0.85;
+      filter: contrast(1.1) brightness(0.95) saturate(1.1);
+    }
+
+    /* Neon HUD Elements */
+    .hud-element {
+      position: absolute;
+      top: 2.5rem;
+      left: 2.5rem;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .hud-title {
+      font-family: var(--font-body);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(to right, #ffffff, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(6, 182, 212, 0.2));
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Main Spatial Canvas -->
+    <div class="canvas-container">
+      <!-- HUD Dashboard overlay -->
+      <div class="hud-element">
+        <span class="hud-title">Active Topology</span>
+        <span class="hud-value" id="hud-topology">Quantum Free</span>
+      </div>
+
+      <!-- Main High-Fidelity Interactive Canvas -->
+      <canvas id="graph-canvas"></canvas>
+
+      <!-- Bottom-Left Webcam Preview Window -->
+      <div class="webcam-overlay">
+        <canvas id="webcam-preview-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Right Control Panel / Sidebar -->
+    <div class="sidebar">
+      <div class="brand">
+        <h1 class="brand-glow">Thought Topology</h1>
+        <span class="author">Architected by <a href="https://github.com/alwaysprince05" target="_blank">alwaysprince05</a></span>
+      </div>
+
+      <!-- Connection Status Panel -->
+      <div class="status-panel">
+        <div class="status-item">
+          <span class="status-label">Optic Stream</span>
+          <span class="status-value">
+            <span class="status-indicator" id="webcam-indicator"></span>
+            <span id="webcam-status-text">Disconnected</span>
+          </span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Spatial Engine</span>
+          <span class="status-value">
+            <span class="status-indicator" id="tracking-indicator"></span>
+            <span id="tracking-status-text">Inactive</span>
+          </span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Nodes Projected</span>
+          <span class="status-value" id="node-count" style="color: var(--accent-cyan); font-family: var(--font-sans); font-size: 1.1rem;">0</span>
+        </div>
+      </div>
+
+      <!-- Gesture Commands Reference Guide -->
+      <div>
+        <h3 class="section-title">Spatial Gestures</h3>
+        <div class="gesture-list">
+          <div class="gesture-card">
+            <div class="gesture-icon" style="color: var(--accent-cyan);">☝️</div>
+            <div class="gesture-info">
+              <span class="gesture-name">Hover / Navigate</span>
+              <span class="gesture-desc">Extend index finger to point & track cursor</span>
+            </div>
+          </div>
+          <div class="gesture-card">
+            <div class="gesture-icon" style="color: var(--success);">👌</div>
+            <div class="gesture-info">
+              <span class="gesture-name">Pinch (Spawn / Drag)</span>
+              <span class="gesture-desc">Pinch index + thumb to generate or relocate nodes</span>
+            </div>
+          </div>
+          <div class="gesture-card">
+            <div class="gesture-icon" style="color: var(--accent-purple);">✌️</div>
+            <div class="gesture-info">
+              <span class="gesture-name">Double-Finger (Link)</span>
+              <span class="gesture-desc">Extend index + middle over nodes to connect them</span>
+            </div>
+          </div>
+          <div class="gesture-card">
+            <div class="gesture-icon" style="color: var(--danger);">✊</div>
+            <div class="gesture-info">
+              <span class="gesture-name">Fist (Vaporize)</span>
+              <span class="gesture-desc">Clench hand over any node to vaporize it</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Action Triggers -->
+      <div class="actions-panel">
+        <button class="btn" id="btn-add-node">
+          <span>⚡</span> Generate Node
+        </button>
+        <button class="btn btn-secondary" id="btn-change-topology">
+          <span>🌀</span> Transition Layout
+        </button>
+        <button class="btn btn-danger" id="btn-clear-graph">
+          <span>💥</span> Clear Mindspace
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden video element for capturing camera frame -->
+  <video id="webcam-video" playsinline></video>
+
+  <!-- Topology Engine & Main Interaction Logic -->
+  <script>
+    // --- Application State & Configurations ---
+    const state = {
+      nodes: [],
+      links: [],
+      pointer: { x: 0, y: 0, rawX: 0, rawY: 0, isPinching: false, activeHand: false },
+      currentTopology: 'free',
+      selectedNode: null,
+      linkingNode: null,
+      webcamStream: null,
+      topologies: ['free', 'circular', 'grid']
+    };
+
+    const config = {
+      nodeRadius: 26,
+      maxPinchDist: 0.05,
+      colors: {
+        nodeBg: '#090a16',
+        nodeBorder: '#a855f7', // purple
+        nodeSelected: '#10b981', // green
+        nodeLinking: '#06b6d4', // cyan
+        text: '#ffffff',
+        link: 'rgba(168, 85, 247, 0.25)',
+        gridLine: 'rgba(255, 255, 255, 0.015)'
+      }
+    };
+
+    // --- DOM Elements ---
+    const mainCanvas = document.getElementById('graph-canvas');
+    const ctx = mainCanvas.getContext('2d');
+    const previewCanvas = document.getElementById('webcam-preview-canvas');
+    const pCtx = previewCanvas.getContext('2d');
+    const video = document.getElementById('webcam-video');
+
+    // UI elements
+    const webcamIndicator = document.getElementById('webcam-indicator');
+    const webcamStatusText = document.getElementById('webcam-status-text');
+    const trackingIndicator = document.getElementById('tracking-indicator');
+    const trackingStatusText = document.getElementById('tracking-status-text');
+    const nodeCountLabel = document.getElementById('node-count');
+    const hudTopologyLabel = document.getElementById('hud-topology');
+
+    // Buttons
+    const btnAddNode = document.getElementById('btn-add-node');
+    const btnChangeTopology = document.getElementById('btn-change-topology');
+    const btnClearGraph = document.getElementById('btn-clear-graph');
+
+    // --- Resize Handlers ---
+    function resizeCanvas() {
+      mainCanvas.width = mainCanvas.parentElement.clientWidth;
+      mainCanvas.height = mainCanvas.parentElement.clientHeight;
+      previewCanvas.width = 220;
+      previewCanvas.height = 165;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // --- Populate beautiful starting layout ---
+    function populateInitialNodes() {
+      const centerX = mainCanvas.width / 2;
+      const centerY = mainCanvas.height / 2;
+      
+      const concepts = [
+        { label: "Thought", x: 0, y: 0 },
+        { label: "Design", x: -140, y: -90 },
+        { label: "Code", x: 140, y: -90 },
+        { label: "Mindmap", x: -160, y: 100 },
+        { label: "Structure", x: 160, y: 100 },
+        { label: "Vision", x: 0, y: -160 }
+      ];
+
+      concepts.forEach((c, i) => {
+        state.nodes.push({
+          id: i + 1,
+          label: c.label,
+          x: centerX + c.x,
+          y: centerY + c.y,
+          vx: 0,
+          vy: 0
+        });
+      });
+
+      state.links.push({ source: 1, target: 2 });
+      state.links.push({ source: 1, target: 3 });
+      state.links.push({ source: 2, target: 4 });
+      state.links.push({ source: 3, target: 5 });
+      state.links.push({ source: 1, target: 6 });
+      
+      updateNodeCountUI();
+    }
+
+    function updateNodeCountUI() {
+      nodeCountLabel.textContent = state.nodes.length;
+    }
+
+    // --- UI Controls ---
+    btnAddNode.addEventListener('click', () => {
+      const id = state.nodes.length > 0 ? Math.max(...state.nodes.map(n => n.id)) + 1 : 1;
+      const margin = 120;
+      const randomLabels = ["Aura", "Idea", "Matrix", "Nerve", "Network", "Core", "Node", "Synapse"];
+      const label = randomLabels[Math.floor(Math.random() * randomLabels.length)] + ` ${id}`;
+      state.nodes.push({
+        id: id,
+        label: label,
+        x: margin + Math.random() * (mainCanvas.width - margin * 2),
+        y: margin + Math.random() * (mainCanvas.height - margin * 2),
+        vx: 0,
+        vy: 0
+      });
+      updateNodeCountUI();
+    });
+
+    btnChangeTopology.addEventListener('click', () => {
+      const idx = state.topologies.indexOf(state.currentTopology);
+      state.currentTopology = state.topologies[(idx + 1) % state.topologies.length];
+      
+      const displays = {
+        free: 'Quantum Free',
+        circular: 'Orbital Loop',
+        grid: 'Matrix Grid'
+      };
+      hudTopologyLabel.textContent = displays[state.currentTopology];
+    });
+
+    btnClearGraph.addEventListener('click', () => {
+      state.nodes = [];
+      state.links = [];
+      updateNodeCountUI();
+    });
+
+    // --- Graph Engine (Forces and Collisions) ---
+    function updatePhysics() {
+      const width = mainCanvas.width;
+      const height = mainCanvas.height;
+
+      if (state.currentTopology === 'free') {
+        for (let i = 0; i < state.nodes.length; i++) {
+          const n1 = state.nodes[i];
+          
+          // Gravitate toward center
+          n1.vx += (width / 2 - n1.x) * 0.0008;
+          n1.vy += (height / 2 - n1.y) * 0.0008;
+
+          // Spatial Repulsion (bubble protection)
+          for (let j = 0; j < state.nodes.length; j++) {
+            if (i === j) continue;
+            const n2 = state.nodes[j];
+            const dx = n2.x - n1.x;
+            const dy = n2.y - n1.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const minDist = 160;
+            if (dist < minDist) {
+              const force = (minDist - dist) * 0.015;
+              n1.vx -= (dx / dist) * force;
+              n1.vy -= (dy / dist) * force;
+            }
+          }
+
+          // Link Attraction
+          state.links.forEach(link => {
+            let sNode = state.nodes.find(n => n.id === link.source);
+            let tNode = state.nodes.find(n => n.id === link.target);
+            if (sNode && tNode) {
+              const dx = tNode.x - sNode.x;
+              const dy = tNode.y - sNode.y;
+              const dist = Math.hypot(dx, dy) || 1;
+              const targetDist = 140;
+              if (dist > targetDist) {
+                const force = (dist - targetDist) * 0.006;
+                const fx = (dx / dist) * force;
+                const fy = (dy / dist) * force;
+                if (sNode !== state.selectedNode) { sNode.x += fx; sNode.y += fy; }
+                if (tNode !== state.selectedNode) { tNode.x -= fx; tNode.y -= fy; }
+              }
+            }
+          });
+
+          // Apply forces
+          if (n1 !== state.selectedNode) {
+            n1.vx *= 0.85;
+            n1.vy *= 0.85;
+            n1.x += n1.vx;
+            n1.y += n1.vy;
+          }
+
+          // Strict boundary check
+          n1.x = Math.max(config.nodeRadius + 20, Math.min(width - config.nodeRadius - 20, n1.x));
+          n1.y = Math.max(config.nodeRadius + 20, Math.min(height - config.nodeRadius - 20, n1.y));
+        }
+      } else if (state.currentTopology === 'circular') {
+        const cx = width / 2;
+        const cy = height / 2;
+        const radius = Math.min(width, height) * 0.32;
+        state.nodes.forEach((node, i) => {
+          if (node === state.selectedNode) return;
+          const angle = (i / state.nodes.length) * Math.PI * 2;
+          const tx = cx + Math.cos(angle) * radius;
+          const ty = cy + Math.sin(angle) * radius;
+          node.x += (tx - node.x) * 0.12;
+          node.y += (ty - node.y) * 0.12;
+        });
+      } else if (state.currentTopology === 'grid') {
+        const cols = Math.ceil(Math.sqrt(state.nodes.length));
+        const rows = Math.ceil(state.nodes.length / cols);
+        const cellW = width / (cols + 1);
+        const cellH = height / (rows + 1);
+
+        state.nodes.forEach((node, i) => {
+          if (node === state.selectedNode) return;
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const tx = cellW * (col + 1);
+          const ty = cellH * (row + 1);
+          node.x += (tx - node.x) * 0.12;
+          node.y += (ty - node.y) * 0.12;
+        });
+      }
+    }
+
+    // --- High-Fidelity Rendering System ---
+    function render() {
+      // Clear with soft glow color
+      ctx.fillStyle = '#030307';
+      ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+      // Draw futuristic coordinate grid lines
+      ctx.strokeStyle = config.colors.gridLine;
+      ctx.lineWidth = 1;
+      const gridSize = 80;
+      for (let x = 0; x < mainCanvas.width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, mainCanvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < mainCanvas.height; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(mainCanvas.width, y);
+        ctx.stroke();
+      }
+
+      // Draw connections/links with glowing gradients
+      state.links.forEach(link => {
+        const sNode = state.nodes.find(n => n.id === link.source);
+        const tNode = state.nodes.find(n => n.id === link.target);
+        if (sNode && tNode) {
+          const grad = ctx.createLinearGradient(sNode.x, sNode.y, tNode.x, tNode.y);
+          grad.addColorStop(0, 'rgba(168, 85, 247, 0.45)'); // Purple
+          grad.addColorStop(1, 'rgba(6, 182, 212, 0.45)');  // Cyan
+          
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(sNode.x, sNode.y);
+          ctx.lineTo(tNode.x, tNode.y);
+          ctx.stroke();
+        }
+      });
+
+      // Draw linking projection line
+      if (state.linkingNode) {
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(state.linkingNode.x, state.linkingNode.y);
+        ctx.lineTo(state.pointer.x, state.pointer.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw nodes with cybernetic glows and dark backdrops
+      state.nodes.forEach(node => {
+        const isHovered = Math.hypot(node.x - state.pointer.x, node.y - state.pointer.y) < config.nodeRadius;
+        
+        // 1. Interactive Aura glow underneath
+        const isSpaced = node === state.selectedNode || isHovered;
+        ctx.shadowColor = isSpaced ? (node === state.selectedNode ? '#10b981' : '#06b6d4') : '#a855f7';
+        ctx.shadowBlur = isSpaced ? 32 : 12;
+
+        // Draw outer ring
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, config.nodeRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(11, 12, 26, 0.9)';
+        ctx.fill();
+
+        // 2. Clear shadow for borders
+        ctx.shadowBlur = 0; 
+        ctx.lineWidth = 2.5;
+        
+        if (node === state.selectedNode) {
+          ctx.strokeStyle = '#10b981'; // Green active
+        } else if (node === state.linkingNode) {
+          ctx.strokeStyle = '#f59e0b'; // Amber linking
+        } else {
+          ctx.strokeStyle = isHovered ? '#06b6d4' : 'rgba(255, 255, 255, 0.08)';
+        }
+        ctx.stroke();
+
+        // Inner glowing dot
+        ctx.beginPath();
+        ctx.arc(node.x, node.y - 12, 3, 0, Math.PI * 2);
+        ctx.fillStyle = isHovered ? '#06b6d4' : '#a855f7';
+        ctx.fill();
+
+        // Text label
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = "600 13px 'Space Grotesk'";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(node.label, node.x, node.y + 4);
+      });
+
+      // Draw spatial laser point HUD indicator
+      if (state.pointer.activeHand) {
+        ctx.shadowColor = '#06b6d4';
+        ctx.shadowBlur = 15;
+        
+        ctx.beginPath();
+        ctx.arc(state.pointer.x, state.pointer.y, state.pointer.isPinching ? 5 : 9, 0, Math.PI * 2);
+        ctx.fillStyle = state.pointer.isPinching ? '#10b981' : '#06b6d4';
+        ctx.fill();
+        
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        ctx.shadowBlur = 0; // reset
+      }
+    }
+
+    // --- Interactive Mouse Controls ---
+    let isMouseDown = false;
+    mainCanvas.addEventListener('mousedown', (e) => {
+      isMouseDown = true;
+      const rect = mainCanvas.getBoundingClientRect();
+      state.pointer.x = e.clientX - rect.left;
+      state.pointer.y = e.clientY - rect.top;
+      state.pointer.activeHand = true;
+
+      const clickedNode = state.nodes.find(n => Math.hypot(n.x - state.pointer.x, n.y - state.pointer.y) < config.nodeRadius);
+      if (clickedNode) {
+        if (e.shiftKey) {
+          state.linkingNode = clickedNode;
+        } else {
+          state.selectedNode = clickedNode;
+          state.pointer.isPinching = true;
+        }
+      }
+    });
+
+    mainCanvas.addEventListener('mousemove', (e) => {
+      const rect = mainCanvas.getBoundingClientRect();
+      state.pointer.x = e.clientX - rect.left;
+      state.pointer.y = e.clientY - rect.top;
+
+      if (state.selectedNode) {
+        state.selectedNode.x = state.pointer.x;
+        state.selectedNode.y = state.pointer.y;
+      }
+    });
+
+    mainCanvas.addEventListener('mouseup', () => {
+      isMouseDown = false;
+      state.pointer.isPinching = false;
+      
+      if (state.linkingNode) {
+        const targetNode = state.nodes.find(n => Math.hypot(n.x - state.pointer.x, n.y - state.pointer.y) < config.nodeRadius);
+        if (targetNode && targetNode !== state.linkingNode) {
+          const linkExists = state.links.some(l => 
+            (l.source === state.linkingNode.id && l.target === targetNode.id) ||
+            (l.source === targetNode.id && l.target === state.linkingNode.id)
+          );
+          if (!linkExists) {
+            state.links.push({ source: state.linkingNode.id, target: targetNode.id });
+          }
+        }
+        state.linkingNode = null;
+      }
+
+      state.selectedNode = null;
+    });
+
+    // --- MediaPipe Hand Landmark Processing ---
+    function onHandResults(results) {
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        state.pointer.activeHand = true;
+        
+        trackingIndicator.classList.add('active');
+        trackingStatusText.textContent = 'ACTIVE';
+
+        const landmarks = results.multiHandLandmarks[0];
+
+        const rawX = 1 - landmarks[8].x;
+        const rawY = landmarks[8].y;
+        
+        // Low pass filter smoothing
+        state.pointer.x = state.pointer.x * 0.55 + (rawX * mainCanvas.width) * 0.45;
+        state.pointer.y = state.pointer.y * 0.55 + (rawY * mainCanvas.height) * 0.45;
+
+        // Check pinch state
+        const thumb = landmarks[4];
+        const index = landmarks[8];
+        const dist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        state.pointer.isPinching = dist < config.maxPinchDist;
+
+        const hoveredNode = state.nodes.find(n => Math.hypot(n.x - state.pointer.x, n.y - state.pointer.y) < config.nodeRadius);
+
+        // A. Pinch & Move Nodes
+        if (state.pointer.isPinching) {
+          if (!state.selectedNode && hoveredNode) {
+            state.selectedNode = hoveredNode;
+          }
+          if (state.selectedNode) {
+            state.selectedNode.x = state.pointer.x;
+            state.selectedNode.y = state.pointer.y;
+          }
+        } else {
+          state.selectedNode = null;
+        }
+
+        // B. Fist gesture to Vaporize / Delete
+        const middleTip = landmarks[12];
+        const middlePip = landmarks[10];
+        const ringTip = landmarks[16];
+        const ringPip = landmarks[14];
+        const pinkyTip = landmarks[20];
+        const pinkyPip = landmarks[18];
+
+        const isFist = (middleTip.y > middlePip.y) && (ringTip.y > ringPip.y) && (pinkyTip.y > pinkyPip.y) && (thumb.y > index.y);
+        if (isFist && hoveredNode) {
+          state.nodes = state.nodes.filter(n => n.id !== hoveredNode.id);
+          state.links = state.links.filter(l => l.source !== hoveredNode.id && l.target !== hoveredNode.id);
+          updateNodeCountUI();
+        }
+
+        // C. Two Fingers to Link Nodes together
+        const isTwoFingers = (index.y < landmarks[6].y) && (middleTip.y < middlePip.y) && (ringTip.y > ringPip.y);
+        if (isTwoFingers && hoveredNode && !state.linkingNode) {
+          state.linkingNode = hoveredNode;
+        } else if (!isTwoFingers && state.linkingNode) {
+          if (hoveredNode && hoveredNode !== state.linkingNode) {
+            const linkExists = state.links.some(l => 
+              (l.source === state.linkingNode.id && l.target === hoveredNode.id) ||
+              (l.source === hoveredNode.id && l.target === state.linkingNode.id)
+            );
+            if (!linkExists) {
+              state.links.push({ source: state.linkingNode.id, target: hoveredNode.id });
+            }
+          }
+          state.linkingNode = null;
+        }
+
+        // Draw webcam preview frame
+        pCtx.save();
+        pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        pCtx.drawImage(results.image, 0, 0, previewCanvas.width, previewCanvas.height);
+        pCtx.restore();
+
+      } else {
+        state.pointer.activeHand = false;
+        trackingIndicator.classList.remove('active');
+        trackingStatusText.textContent = 'INACTIVE';
+      }
+    }
+
+    // --- Webcam Capture Activation ---
+    async function startWebcam() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, frameRate: { ideal: 30 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        video.play();
+        state.webcamStream = stream;
+
+        webcamIndicator.classList.add('connected');
+        webcamStatusText.textContent = 'CONNECTED';
+
+        const hands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.75,
+          minTrackingConfidence: 0.7
+        });
+
+        hands.onResults(onHandResults);
+
+        const camera = new Camera(video, {
+          onFrame: async () => {
+            await hands.send({ image: video });
+          },
+          width: 640,
+          height: 480
+        });
+        camera.start();
+
+      } catch (err) {
+        console.warn("Webcam blocked or unavailable: Operating in mouse interactive mode.", err);
+        webcamStatusText.textContent = 'MOUSE MODE';
+        webcamIndicator.classList.add('connected');
+        webcamIndicator.style.backgroundColor = '#06b6d4';
+        webcamIndicator.style.boxShadow = '0 0 10px #06b6d4';
+      }
+    }
+
+    // --- Core Render Loop ---
+    function loop() {
+      updatePhysics();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Initialize
+    populateInitialNodes();
+    startWebcam();
+    loop();
+  </script>
+</body>
+</html>
